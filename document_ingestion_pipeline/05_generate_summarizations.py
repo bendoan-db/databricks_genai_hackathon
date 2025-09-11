@@ -5,7 +5,7 @@
 
 import yaml
 
-with open('../configs/ingestion_config.yaml', 'r') as file:
+with open('./ingestion_config.yaml', 'r') as file:
     config = yaml.safe_load(file)
   
 #load global configs
@@ -29,7 +29,7 @@ scoring_llm_endpoint
 # COMMAND ----------
 
 from pyspark.sql.functions import col, lower
-silver_doc_chunks=spark.table(f"{catalog}.{schema}.{silver_chunk_table}").filter(col("quality_score")=="1")
+silver_doc_chunks=spark.table(f"`{catalog}`.{schema}.{silver_chunk_table}").filter(col("quality_score")=="1")
 
 # COMMAND ----------
 
@@ -71,13 +71,13 @@ display(gold_chunk_table.limit(10))
 
 # COMMAND ----------
 
-gold_chunk_table.write.mode("overwrite").saveAsTable(f"{catalog}.{schema}.{gold_chunk_table_name}_temp")
+gold_chunk_table.write.mode("overwrite").saveAsTable(f"`{catalog}`.{schema}.{gold_chunk_table_name}_temp")
 
 # COMMAND ----------
 
 from pyspark.sql.functions import lit, concat, substring, col, lit
 
-temp_gold_table = spark.table(f"{catalog}.{schema}.{gold_chunk_table_name}_temp").withColumn(
+temp_gold_table = spark.table(f"`{catalog}`.{schema}.{gold_chunk_table_name}_temp").withColumn(
     "chunk_id", generate_uuid_udf(substring(col("doc_summarization"), 1, 2000))
 ).withColumn("path", concat(col("path"), lit("-"), col("chunk_id"))).select(gold_chunk_table_schema)
 
@@ -87,15 +87,15 @@ display(temp_gold_table)
 
 # COMMAND ----------
 
-temp_gold_table.write.mode("overwrite").saveAsTable(f"{catalog}.{schema}.{gold_chunk_table_name}")
+temp_gold_table.write.mode("overwrite").saveAsTable(f"`{catalog}`.{schema}.{gold_chunk_table_name}")
 
 # COMMAND ----------
 
-spark.sql(f"ALTER TABLE {catalog}.{schema}.{gold_chunk_table_name} SET TBLPROPERTIES (delta.enableChangeDataFeed = true)")
+spark.sql(f"ALTER TABLE `{catalog}`.{schema}.{gold_chunk_table_name} SET TBLPROPERTIES (delta.enableChangeDataFeed = true)")
 
 # COMMAND ----------
 
-gold_table = spark.table(f"{catalog}.{schema}.{gold_chunk_table_name}")
+gold_table = spark.table(f"`{catalog}`.{schema}.{gold_chunk_table_name}")
 display(gold_table)
 
 # COMMAND ----------

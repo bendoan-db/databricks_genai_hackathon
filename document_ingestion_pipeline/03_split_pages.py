@@ -6,7 +6,7 @@
 
 import yaml
 
-with open('../configs/ingestion_config.yaml', 'r') as file:
+with open('./ingestion_config.yaml', 'r') as file:
     config = yaml.safe_load(file)
   
 #load global configs
@@ -71,7 +71,7 @@ def parse_pdf(file_path):
 from pyspark.sql.functions import explode, col
 from pyspark.sql.functions import regexp_extract
 
-sec_docs = spark.table(f"{catalog}.{schema}.{metadata_gold_table}")
+sec_docs = spark.table(f"`{catalog}`.{schema}.{metadata_gold_table}")
 
 sec_docs_processed = (sec_docs
     .withColumn("cleaned_path", regexp_extract(col("path"), "dbfs:(.*)", 1))
@@ -85,12 +85,8 @@ sec_docs_processed = (sec_docs
 
 # COMMAND ----------
 
-sec_docs_processed.write.mode("overwrite").saveAsTable(f"{catalog}.{schema}.{bronze_chunk_table}")
+sec_docs_processed.write.mode("overwrite").saveAsTable(f"`{catalog}`.{schema}.{bronze_chunk_table}")
 
 # COMMAND ----------
 
-display(spark.table(f"{catalog}.{schema}.{bronze_chunk_table}"))
-
-# COMMAND ----------
-
-
+display(spark.table(f"`{catalog}`.{schema}.{bronze_chunk_table}"))

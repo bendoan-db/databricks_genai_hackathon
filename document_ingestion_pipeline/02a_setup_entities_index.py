@@ -6,7 +6,7 @@
 
 import yaml
 
-with open('../configs/ingestion_config.yaml', 'r') as file:
+with open('./ingestion_config.yaml', 'r') as file:
     config = yaml.safe_load(file)
 
 #load global configs
@@ -37,21 +37,21 @@ display(company_names)
 # COMMAND ----------
 
 #write entities to table
-company_names.write.mode("overwrite").saveAsTable(f"{catalog}.{schema}.{entity_table}")
+company_names.write.mode("overwrite").saveAsTable(f"`{catalog}`.{schema}.{entity_table}")
 
 # COMMAND ----------
 
 from databricks.vector_search.client import VectorSearchClient
 
 #create vector search index
-spark.sql(f"ALTER TABLE {catalog}.{schema}.{entity_table} SET TBLPROPERTIES (delta.enableChangeDataFeed = true)")
+spark.sql(f"ALTER TABLE `{catalog}`.{schema}.{entity_table} SET TBLPROPERTIES (delta.enableChangeDataFeed = true)")
 
 client = VectorSearchClient()
 try:
   index = client.create_delta_sync_index(
     endpoint_name=vector_search_endpoint,
-    source_table_name=f"{catalog}.{schema}.{entity_table}",
-    index_name=f"{catalog}.{schema}.{vector_search_index}",
+    source_table_name=f"`{catalog}`.{schema}.{entity_table}",
+    index_name=f"`{catalog}`.{schema}.{vector_search_index}",
     pipeline_type="TRIGGERED",
     primary_key=vector_search_id_column,
     embedding_source_column=embedding_source_column,
@@ -59,7 +59,3 @@ try:
   )
 except Exception as e:
   print(e)
-
-# COMMAND ----------
-
-

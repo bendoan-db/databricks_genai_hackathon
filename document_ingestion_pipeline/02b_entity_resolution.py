@@ -6,7 +6,7 @@
 
 import yaml
 
-with open('../configs/ingestion_config.yaml', 'r') as file:
+with open('./ingestion_config.yaml', 'r') as file:
     config = yaml.safe_load(file)
 
 #load global configs
@@ -24,9 +24,12 @@ gold_table_columns = metadata_extraction_config['gold_table']['schema']
 #load entity resolution configs
 vector_search_endpoint = entity_resolution_config['vector_search_endpoint']
 vector_search_index = entity_resolution_config['vector_search_index']
+
 embedding_model = entity_resolution_config['embedding_model']
 vector_search_id_column = entity_resolution_config['vector_search_id_column']
 embedding_source_column = entity_resolution_config['embedding_source_column']
+
+entity_table = entity_resolution_config['entity_table']
 er_temp_table = entity_resolution_config['er_temp_table']
 
 #entity resolution model configs
@@ -36,7 +39,7 @@ prompt = entity_resolution_config['resolution_llm_config']['prompt']
 # COMMAND ----------
 
 #load documents
-silver_sec_docs = spark.table(f"{catalog}.{schema}.{silver_table}")
+silver_sec_docs = spark.table(f"`{catalog}`.{schema}.{silver_table}")
 display(silver_sec_docs)
 
 # COMMAND ----------
@@ -107,26 +110,35 @@ def vector_search_lookup(texts: pd.Series) -> pd.Series:
 
 # COMMAND ----------
 
-silver_docs_with_vectors = silver_sec_docs.withColumn("possible_entities", vector_search_lookup(col("company")))
+entities = spark.table(f"`{catalog}`.{schema}.{entity_table}").select("company_name").rdd.flatMap(lambda x: x).collect()
+entities
+
+# COMMAND ----------
+
+silver_docs_with_vectors = silver_sec_docs.filter(col("company").isNotNull()).withColumn("possible_entities", vector_search_lookup(col("company")))
 #display(silver_docs_with_vectors)
 
 # COMMAND ----------
 
-display(silver_docs_with_vectors.limit(10).withColumn("possible_entities", vector_search_lookup(col("company"))))
+display(silver_docs_with_vectors.limit(100).withColumn("possible_entities", vector_search_lookup(col("company"))))
+
+# COMMAND ----------
+
+display(silver_docs_with_vectors.groupBy("company").count())
 
 # COMMAND ----------
 
 #we can't run ai_query and scalar udfs on the same dataframe, so we have to save it and load it back in
-silver_docs_with_vectors.write.saveAsTable(f"{catalog}.{schema}.{er_temp_table}")
+silver_docs_with_vectors.write.saveAsTable(f"`{catalog}`.{schema}.{er_temp_table}")
 
 # COMMAND ----------
 
-display(spark.table(f"{catalog}.{schema}.{er_temp_table}"))
+display(spark.table(f"`{catalog}`.{schema}.{er_temp_table}"))
 
 # COMMAND ----------
 
 from pyspark.sql.functions import concat, lit
-silver_docs_with_entities = spark.table(f"{catalog}.{schema}.{er_temp_table}").withColumn(
+silver_docs_with_entities = spark.table(f"`{catalog}`.{schema}.{er_temp_table}").withColumn(
   "resolved_entity_prompt", concat(
     lit(prompt),
     col("company"),
@@ -146,11 +158,11 @@ display(gold_docs)
 
 # COMMAND ----------
 
-gold_docs.write.saveAsTable(f"{catalog}.{schema}.{gold_table}")
+gold_docs.write.saveAsTable(f"`{catalog}`.{schema}.{gold_table}")
 
 # COMMAND ----------
 
-display(spark.table(f"{catalog}.{schema}.{gold_table}"))
+display(spark.table(f"`{catalog}`.{schema}.{gold_table}"))
 
 # COMMAND ----------
 

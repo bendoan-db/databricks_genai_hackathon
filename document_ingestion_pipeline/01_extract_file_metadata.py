@@ -1,11 +1,12 @@
 # Databricks notebook source
 # MAGIC %pip install -q pyyaml
+# MAGIC dbutils.library.restartPython()
 
 # COMMAND ----------
 
 import yaml
 
-with open('../configs/ingestion_config.yaml', 'r') as file:
+with open('./ingestion_config.yaml', 'r') as file:
     config = yaml.safe_load(file)
 
 databricks_config = config['databricks_config']
@@ -29,8 +30,8 @@ display(sec_documents_raw.limit(2))
 # COMMAND ----------
 
 #write docs to bronze table
-sec_documents_raw.write.mode("overwrite").saveAsTable(f"{catalog}.{schema}.{bronze_table}")
-print(f"Successfully wrote bronze docs to {catalog}.{schema}.{bronze_table}")
+sec_documents_raw.write.mode("overwrite").saveAsTable(f"`{catalog}`.{schema}.{bronze_table}")
+print(f"Successfully wrote bronze docs to `{catalog}`.{schema}.{bronze_table}")
 
 # COMMAND ----------
 
@@ -49,9 +50,13 @@ sec_document_document_type = sec_document_year_and_company.selectExpr(
 
 # COMMAND ----------
 
-sec_document_document_type.write.mode("overwrite").saveAsTable(f"{catalog}.{schema}.{silver_table}")
-print(f"Successfully wrote bronze docs to {catalog}.{schema}.{silver_table}")
+sec_document_document_type.write.mode("overwrite").saveAsTable(f"`{catalog}`.{schema}.{silver_table}")
+print(f"Successfully wrote bronze docs to `{catalog}`.{schema}.{silver_table}")
 
 # COMMAND ----------
 
-display(spark.table(f"{catalog}.{schema}.{silver_table}").drop("content"))
+display(spark.table(f"`{catalog}`.{schema}.{silver_table}").drop("content"))
+
+# COMMAND ----------
+
+

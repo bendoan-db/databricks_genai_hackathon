@@ -5,7 +5,7 @@
 
 import yaml
 
-with open('../configs/ingestion_config.yaml', 'r') as file:
+with open('./ingestion_config.yaml', 'r') as file:
     config = yaml.safe_load(file)
   
 #load global configs
@@ -27,7 +27,7 @@ scoring_llm_prompt = chunk_extraction_config["silver_table"]["resolution_llm_con
 from pyspark.sql.functions import explode, concat, lit, col
 
 bronze_chunks = (
-    spark.table(f"{catalog}.{schema}.{bronze_chunk_table}")
+    spark.table(f"`{catalog}`.{schema}.{bronze_chunk_table}")
     .select("*", explode("parsed_content"))
     .select("*", "col.*")
 )
@@ -50,16 +50,16 @@ display(silver_chunks_df.limit(20))
 
 # COMMAND ----------
 
-silver_chunks_df.write.mode("overwrite").saveAsTable(f"{catalog}.{schema}.{silver_chunk_table}")
+silver_chunks_df.write.mode("overwrite").saveAsTable(f"`{catalog}`.{schema}.{silver_chunk_table}")
 
 # COMMAND ----------
 
-display(spark.table(f"{catalog}.{schema}.{silver_chunk_table}"))
+display(spark.table(f"`{catalog}`.{schema}.{silver_chunk_table}"))
 
 # COMMAND ----------
 
-display(spark.table(f"{catalog}.{schema}.{silver_chunk_table}").groupBy("quality_score").count())
+display(spark.table(f"`{catalog}`.{schema}.{silver_chunk_table}").groupBy("quality_score").count())
 
 # COMMAND ----------
 
-display(spark.table(f"{catalog}.{schema}.{silver_chunk_table}").filter(col("quality_score")==0))
+display(spark.table(f"`{catalog}`.{schema}.{silver_chunk_table}").filter(col("quality_score")==0))

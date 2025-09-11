@@ -18,14 +18,14 @@ from dbruntime.databricks_repl_context import get_context
 HOSTNAME = get_context().browserHostName
 USERNAME = get_context().user
 
-os.environ['DATABRICKS_TOKEN'] = dbutils.secrets.get(scope="doan-demos", key="databricks-pat")
+os.environ['DATABRICKS_TOKEN'] = dbutils.secrets.get(scope="doan", key="db-pat-token")
 os.environ['DATABRICKS_URL'] = get_context().apiUrl
 
 # COMMAND ----------
 
 import yaml
 
-with open('./configs/research_agent.yaml', 'r') as file:
+with open('./configs/research_agent_v2.yaml', 'r') as file:
     config = yaml.safe_load(file)
 
 #load global configs
@@ -68,7 +68,7 @@ mlflow.set_experiment(experiment_fqdn)
 
 # COMMAND ----------
 
-# MAGIC %run ./03_deep_research_agent
+# MAGIC %run ./03b_deep_research_agent_v2
 
 # COMMAND ----------
 
@@ -99,7 +99,7 @@ print(response.messages[0].content)
 
 # COMMAND ----------
 
-eval_dataset = spark.table(f"{catalog}.{schema}.{eval_table}").limit(50)
+eval_dataset = spark.table(f"`{catalog}`.{schema}.{eval_table}")
 
 # COMMAND ----------
 
@@ -150,8 +150,6 @@ eval_results = mlflow.genai.evaluate(
         Correctness(),
         RelevanceToQuery(),
         Safety(),
-        figure_correctness,
-        #Guidelines(name="structure", guidelines=structure),
     ],
 )
 

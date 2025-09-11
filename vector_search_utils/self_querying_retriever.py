@@ -29,7 +29,7 @@ def load_self_querying_retriever(model, databricks_config, retriever_config):
 
     metadata_field_info = [
         AttributeInfo(
-            name="company",
+            name="resolved_company",
             description="""The name of the company being analyzed. Names should be FULLY capitalized. Do not use hypens or underscores. Values can ONLY BE ONE OF THE FOLLOWING:
             '3M',
             'ACTIVISIONBLIZZARD',
@@ -90,21 +90,21 @@ def load_self_querying_retriever(model, databricks_config, retriever_config):
             "What is Netflix's year end FY2017 total current liabilities (in USD millions)? Base your judgments on the information provided primarily in the balance sheet.",
             {
                 "query": "Netflix 2017 total current liabilities",
-                "filter": 'and(eq("company", "NETFLIX"), eq("year", 2017))',
+                "filter": 'and(eq("resolved_company", "NETFLIX"), eq("year", 2017))',
             },
         ),
         (
             "What is the FY2017 - FY2019 3 year average of capex as a % of revenue for Activision Blizzard? Answer in units of percents and round to one decimal place. Calculate (or extract) the answer from the statement of income and the cash flow statement.",
             {
                 "query": "FY2017 FY2018 FY2019 average capex Activision Blizzard",
-                "filter": 'and(eq("company", "ACTIVISIONBLIZZARD"), gte("year", 2017), lte("year", 2019))',
+                "filter": 'and(eq("resolved_company", "ACTIVISIONBLIZZARD"), gte("year", 2017), lte("year", 2019))',
             },
         ),
         (
             "What was the key agenda of the AMCOR's 8k filing dated 1st July 2022?",
             {
                 "query": "2022 amcor 8k key agenda",
-                "filter": 'and(eq("company", "AMCOR"), eq("year", 2022))',
+                "filter": 'and(eq("resolved_company", "AMCOR"), eq("year", 2022))',
             },
         )
     ]

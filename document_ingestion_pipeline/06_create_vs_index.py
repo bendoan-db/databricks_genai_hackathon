@@ -6,7 +6,7 @@
 
 import yaml
 
-with open('../configs/ingestion_config.yaml', 'r') as file:
+with open('./ingestion_config.yaml', 'r') as file:
     config = yaml.safe_load(file)
   
 #load global configs
@@ -28,7 +28,7 @@ gold_chunk_text_column = chunk_extraction_config["gold_table"]["vector_search_co
 
 # COMMAND ----------
 
-gold_chunk_table = spark.table(f"{catalog}.{schema}.{gold_chunk_table_name}")
+gold_chunk_table = spark.table(f"`{catalog}`.{schema}.{gold_chunk_table_name}")
 
 # COMMAND ----------
 
@@ -38,8 +38,8 @@ client = VectorSearchClient()
 
 index = client.create_delta_sync_index(
   endpoint_name=gold_chunk_vs_endpoint,
-  source_table_name=f"{catalog}.{schema}.{gold_chunk_table_name}",
-  index_name=f"{catalog}.{schema}.{gold_chunk_index_name}",
+  source_table_name=f"`{catalog}`.{schema}.{gold_chunk_table_name}",
+  index_name=f"`{catalog}`.{schema}.{gold_chunk_index_name}",
   pipeline_type="TRIGGERED",
   primary_key=gold_chunk_id_column,
   embedding_source_column=gold_chunk_text_column,

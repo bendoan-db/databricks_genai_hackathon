@@ -1,11 +1,12 @@
 # Databricks notebook source
 # MAGIC %pip install -q pyyaml
+# MAGIC dbutils.library.restartPython()
 
 # COMMAND ----------
 
 import yaml
 
-with open('../configs/ingestion_config.yaml', 'r') as file:
+with open('./ingestion_config.yaml', 'r') as file:
     config = yaml.safe_load(file)
 
 #load global configs
@@ -20,14 +21,15 @@ volume=databricks_config['document_volume']
 # COMMAND ----------
 
 try:
-  spark.sql(f"CREATE SCHEMA IF NOT EXISTS {catalog}.{schema}")
+  spark.sql(f"CREATE SCHEMA IF NOT EXISTS `{catalog}`.{schema}")
+  print(f"successfully created schema `{catalog}`.{schema}")
 except Exception as e:
-  print(f"Failed to create schema: {schema} with exception")
+  print(f"Failed to create schema: {schema} with exception {e}")
 
 # COMMAND ----------
 
 try:
-  spark.sql(f"CREATE VOLUME IF NOT EXISTS {catalog}.{schema}.{volume}")
+  spark.sql(f"CREATE VOLUME IF NOT EXISTS `{catalog}`.{schema}.{volume}")
 except Exception as e:
   print(f"Failed to create schema: {schema} with exception: {e}")
 
