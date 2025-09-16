@@ -25,7 +25,7 @@ os.environ['DATABRICKS_URL'] = get_context().apiUrl
 
 import yaml
 
-with open('./configs/research_agent_v2.yaml', 'r') as file:
+with open('./configs/research_agent.yaml', 'r') as file:
     config = yaml.safe_load(file)
 
 #load global configs
@@ -68,7 +68,7 @@ mlflow.set_experiment(experiment_fqdn)
 
 # COMMAND ----------
 
-# MAGIC %run ./03b_deep_research_agent_v2
+# MAGIC %run ./01_deep_research_agent
 
 # COMMAND ----------
 
@@ -82,7 +82,7 @@ example_input = {
         "messages": [
             {
                 "role": "user",
-                "content": "What was AMCOR's total liabilities in 2022?",
+                "content": "How did AAPL's cash and cash equivilent metric change between 2020 and 2021? and what caused this?",
             }
         ]
     }
@@ -96,6 +96,7 @@ print(response.messages[0].content)
 
 # MAGIC %md
 # MAGIC # Evaluate
+# MAGIC [Eval Dataset in UC](https://fe-vm-vdm-classic-hkbucz.cloud.databricks.com/explore/data/vdm-classic-hkbucz_catalog/financebench/financebench_evals?o=2309167578215964&activeTab=sample)
 
 # COMMAND ----------
 
@@ -116,10 +117,6 @@ display(eval_dataset)
 
 # COMMAND ----------
 
-structure = """The response must use clear, concise language and structures responses logically. It avoids jargon or explains technical terms when used."""
-
-# COMMAND ----------
-
 from mlflow.types.agent import (
     ChatAgentChunk,
     ChatAgentMessage,
@@ -132,10 +129,10 @@ from mlflow.genai.scorers import (
     Correctness,
     RelevanceToQuery,
     Safety,
-    Guidelines
+    Guidelines,
+    RetrievalRelevance
 )
 
-from evaluation_utils.figure_correctness import figure_correctness
 
 def my_predict_fn(messages): # the signature corresponds to the keys in the "inputs" dict
   return AGENT.predict(
@@ -144,12 +141,13 @@ def my_predict_fn(messages): # the signature corresponds to the keys in the "inp
 
 # Run evaluation with predefined scorers
 eval_results = mlflow.genai.evaluate(
-    data=eval_dataset.toPandas(),
+    data=eval_dataset.limit(5).toPandas(),
     predict_fn=my_predict_fn,
     scorers=[
         Correctness(),
         RelevanceToQuery(),
         Safety(),
+        RetrievalRelevance()
     ],
 )
 
@@ -173,10 +171,10 @@ from mlflow.models.resources import (
 
 with mlflow.start_run():
     logged_chain_info = mlflow.pyfunc.log_model(
-        python_model=os.path.join(os.getcwd(), "01a_unstructured_retrieval_agent"),
-        model_config=os.path.join(os.getcwd(), "configs/agent.yaml"), 
+        python_model=os.path.join(os.getcwd(), "01_deep_research_agent"),
+        model_config=os.path.join(os.getcwd(), "configs/research_agent.yaml"), 
         name=model_name,  # Required by MLflow
-        code_paths=[os.path.join(os.getcwd(), "vector_search_utils")],
+        code_paths=[os.path.join(os.getcwd(), "vector_search_utils"), os.path.join(os.getcwd(), "supervisor_utils")],
         input_example=example_input,
         resources=[
         DatabricksVectorSearchIndex(index_name=f"{catalog}.{schema}.{vector_search_index}"),
@@ -220,9 +218,7 @@ agents.deploy(
     model_version=uc_registered_model_info.version,
     environment_vars={
         "DATABRICKS_URL": get_context().apiUrl,
-        "DATABRICKS_TOKEN": dbutils.secrets.get(
-            scope="doan-demos", key="databricks-pat"
-        ),
+        "DATABRICKS_TOKEN": dbutils.secrets.get(scope="doan", key="db-pat-token")
     },
 )
 

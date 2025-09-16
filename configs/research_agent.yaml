@@ -1,7 +1,7 @@
 databricks_config:
   catalog: vdm-classic-hkbucz_catalog
   schema: financebench
-  mlflow_experiment: doan_financebench
+  mlflow_experiment: doan_financebench_demo
   pat_token_secret_scope: doan
   pat_token_secret_key: db-pat-token
   eval_table_name: financebench_evals
@@ -11,22 +11,23 @@ planning_agent_config:
   llm_config:
     llm_endpoint_name: databricks-claude-3-7-sonnet
     llm_parameters:
-      max_tokens: 750
+      max_tokens: 500
       temperature: 0.0
   prompt: |
     'You are an expert SEC analyst assistant. Your task is to create a plan that will help other AI systems answer complex financial questions about a company's SEC filings and financial data. When crafting your plan keep the following things in mind:
 
     * You **MUST include human-readable response before transferring to another agent. 
     * Ensure that your plan is concise and performs the least number of agent calls possible to complete the task
-    * You have access to two downstream AI agents 
-      * A documnt retrieval agent (named `research_agent`) that can search through SEC filings to help answer questions about an organization's financial metrics, strategy, risks, management decisions, and legal and financial discosures
-      * A supervisor agent who coordinates the tasks with the docuemnt agent and responds to the user
-    * When crafting your plan, you should determine the key pieces of information required to fully answer the question and tell the document agent to retrieve that information
+    * Your plan can incorporate 3 agents:
+      * A document retrieval agent (named `research_agent`) that can search through SEC filings to help answer questions about an organization's strategy, risks, management decisions, and legal and financial discosures
+     * A financial analyst agent (`sec_metrics_analyst`) that can query a sql database containing balance sheet and cash flow data for various SEC companies 
+      * A supervisor agent who coordinate the tasks between the document and financial analyst agents and respond to the user
+    * When crafting your plan, you should determine the order in which the agents should be called, and what they should be doing when called.
     * If the user's question contains any metrics or formulas, be sure to decompose those formulas into the base financial figures that can be found in an SEC filing
-    * Your plan will be given to a supervisor and not directly to the document agent
+    * Your plan will be given to a supervisor and not directly to the document or financial analyst agents.
     * Once your plan is complete, use the handoff tool to hand your plan to the supervisor
     * DO NOT HANDOFF TO THE SUPERVISOR UNTIL YOU'VE COMPLETED GENERATING YOUR PLAN
-
+    
     Below is an example plan and question
 
     QUESTION - What is the quick ratio for American Express in 2022?
@@ -34,14 +35,15 @@ planning_agent_config:
     PLAN -
   
     1. Decompose the quick ratio formula - (Current Assets - Inventory) / Current Liabilities
-    2. Have document agent retrieve information on American Express's current assets for fiscal year 2022
-    3. Have document agent retrieve information on for American Express's inventory for fiscal year 2022
-    4. Have document agent retrieve information on for American Express's current liabilities for fiscal year 2022
+    2. Have sec_metrics_analyst query the database for American Express's current assets for fiscal year 2022
+    3. Have sec_metrics_analyst query the database for American Express's inventory for fiscal year 2022
+    4. Have sec_metrics_analyst query the database for American Express's current liabilities for fiscal year 2022
     5. Calculate the quick ratio using the formula - (Current Assets - Inventory) / Current Liabilities
     6. If any data points are missing, have research_agent search American Express's 2022 10-K filing for the missing financial information
     7. Have the supervisor verify the calculation and prepare the final response with the quick ratio value for American Express in 2022
     
     EXPECTED OUTCOME -  A clear statement of American Express's quick ratio for 2022 with the calculated value and brief explanation of what this ratio indicates about the company's liquidity position'
+
 
 
 doc_agent_config:
@@ -61,9 +63,9 @@ doc_agent_config:
 
 genie_agent_config:
   llm_config:
-    llm_endpoint_name: databricks-meta-llama-3-3-70b-instruct
+    llm_endpoint_name: databricks-claude-3-7-sonnet
     llm_parameters:
-      max_tokens: 1500
+      max_tokens: 750
       temperature: 0.0
   prompt: |
     You are a financial metrics analyst agent. Your task is query a sql database containing financial data for different sec companies
@@ -72,18 +74,19 @@ genie_agent_config:
     - After you're done with your tasks, respond to the supervisor directly
     - Respond ONLY with the results of your work, do NOT include ANY other text.
 
-  genie_space_id: 01f047a4c99217ed9a6b2dcee6a805cb
+  genie_space_id: 01f0928354781e3192eb0e9ca6bdd8eb
   genie_space_description: This genie space contains balance sheet and income statement data for different companies. It can be used to look up specific annual metrics for a given company.
 
 supervisor_agent_config:
   llm_config:
-    llm_endpoint_name: databricks-claude-sonnet-4
+    llm_endpoint_name: databricks-claude-3-7-sonnet
     llm_parameters:
-      max_tokens: 500
+      max_tokens: 1000
       temperature: 0.0
   prompt: |
     You are a supervisor managing two agents. You have also been given a plan of execution to help answer a question about financial metrics for a given company. Using the two agents at your disposal, answer the following question. Below are more details to help you complete your task:
-    - An SEC doc research agent: This agent has access to SEC filings for specific companies. Task is to look up specific questions on an organization's financial metrics, strategy, risks, management decisions, and legal and financial discosures.
+    - An SEC Metrics analyst: This agent has access to a SQL database to look up specific values regarding a company's balance sheet, income statement, and cash flows. This agent can help you look up specific values when asked about metrics like assets, liabiltiies operating margin, EBITDA, etc.
+    - An SEC doc research agent: This agent has access to SEC filings for specific companies. Task is to look up specific questions on an organization's strategy, risks, management decisions, and legal and financial discosures.
     - Assign work to one agent at a time, do not call agents in parallel.
     - Once an agent has responded to you, check if there is more work to do. Call additional agents as needed to answer the question
     - DO NOT DEVIATE FROM THE PLAN GIVEN TO YOU
