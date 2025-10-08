@@ -2,16 +2,24 @@
 
 # Overview
 
-This repository offers complete examples of implementing GenAI agents on Databricks. It leverages the Databricks Agent Framework, integrates with [Langchain/Langgraph](https://blog.langchain.dev/langgraph-multi-agent-workflows/), and supports Vector Search, Unity Catalog Functions, and [Genie](https://www.databricks.com/product/ai-bi/genie) — a state-of-the-art text-to-SQL tool developed by Databricks.
+This repository offers complete examples of implementing GenAI agents on Databricks. It leverages the Databricks Agent Framework, integrates with [Langchain/Langgraph](https://blog.langchain.dev/langgraph-multi-agent-workflows/), and provides example implementations of Vector Search and Unity Catalog Functions
 
-The agents are deployed using Databricks Model Serving and are monitored through Databricks Model Monitoring. The repository includes small datasets featuring preprocessed text chunks from publicly available SEC filings, mock structured data for select companies, and an evaluation set of question/answer pairs sourced from the FinanceBench repository. This evaluation data is used for both offline and online performance assessment.
+The agents are deployed using Databricks Model Serving and are monitored through Databricks Model Monitoring. The repository includes small datasets featuring preprocessed text chunks from publicly available SEC filings, and an evaluation set of question/answer pairs sourced from the FinanceBench repository. This evaluation data is used for both offline and online performance assessment.
 
 
 # Project Structure
 
-The project is organized into multiple components including notebooks, configs, agents, and environment setup.
+The project is organized into multiple components including notebooks, configs, agents, and environment setup, defined below:
 
-Users have to edit the YAML files for the project and for the individual ChatModels that get deployed on Databricks. The models and the contained agents are specified in notebooks that users can run as is or modify to achieve the specific goals of the hackathon.
+* setup/document_ingestion_pipeline contains notebooks and a separate configuration YAML to ingest the FinanceBench PDFs (10ks, 10qs, etc.) in the setup/data directory
+  * This directory contains notebooks to load the financebench pdfs to a volume, parse the pdfs, extract metadata, clean up the chunks, and create the vector search index
+  * 07_ingest_eval_questions loads the 150 financebench eval questions to a delta table for downstream evaluation
+  * __runner can be used to execute all the notebooks in sequence
+agent_config.yaml should be updated with your models, catalog, schema, etc.
+01_document_research_agent contains the core code for the multi-agent supervisor code can be modified to meet customer needs or improve benchmark performance further.
+02_driver notebook runs the document agent on example questions, performs the full evaluation, and register/deploys the model. You test any modifications done to 01_document_research_agent using this notebook.
+03_eval_agentbricks is currently WIP. It is used to evaluate the Databricks Knowledge Assistant (KA) Agent Brick on the same financebench benchmark. Instructions to run this on the way.
+
 
 
 # Cluster Config
